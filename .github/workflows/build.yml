@@ -1,0 +1,902 @@
+name: Build Universal Link Helper APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Complete Project Files
+        run: |
+          mkdir -p app/src/main/java/com/example/universallinkhelper
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/values
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "UniversalLinkHelper"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.7.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.example.universallinkhelper"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.example.universallinkhelper"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+          }
+
+          kotlin {
+              compilerOptions {
+                  jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+              }
+          }
+
+          dependencies {
+              val composeBom = platform("androidx.compose:compose-bom:2024.10.00")
+              implementation(composeBom)
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+              implementation("androidx.activity:activity-compose:1.9.3")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-graphics")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              implementation("com.squareup.okhttp3:okhttp:4.12.0")
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+              implementation("androidx.datastore:datastore-preferences:1.1.1")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.UniversalLinkHelper"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="amoled_black">#000000</color>
+              <color name="ic_launcher_background">#000000</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">Universal Link Helper</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.UniversalLinkHelper" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:statusBarColor">@color/amoled_black</item>
+                  <item name="android:navigationBarColor">@color/amoled_black</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_link_helper_logo.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="128dp"
+              android:height="128dp"
+              android:viewportWidth="128"
+              android:viewportHeight="128">
+              <path android:fillColor="#090D14" android:pathData="M24,8 L104,8 A16,16 0 0,1 120,24 L120,104 A16,16 0 0,1 104,120 L24,120 A16,16 0 0,1 8,104 L8,24 A16,16 0 0,1 24,8 Z" />
+              <path android:strokeColor="#00E5FF" android:strokeWidth="2.5" android:fillColor="#00000000" android:pathData="M24,8 L104,8 A16,16 0 0,1 120,24 L120,104 A16,16 0 0,1 104,120 L24,120 A16,16 0 0,1 8,104 L8,24 A16,16 0 0,1 24,8 Z" />
+              <path android:strokeColor="#2979FF" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M48,68 L36,80 A14,14 0 0,1 16,60 L34,42 A14,14 0 0,1 54,42" />
+              <path android:strokeColor="#00E5FF" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M56,56 L68,44 A14,14 0 0,1 88,64 L74,78" />
+              <path android:strokeColor="#00E5FF" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M94,58 L94,96 M79,82 L94,97 L109,82" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_foreground.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="128"
+              android:viewportHeight="128">
+              <path android:strokeColor="#2979FF" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M48,68 L36,80 A14,14 0 0,1 16,60 L34,42 A14,14 0 0,1 54,42" />
+              <path android:strokeColor="#00E5FF" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M56,56 L68,44 A14,14 0 0,1 88,64 L74,78" />
+              <path android:strokeColor="#00E5FF" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M94,58 L94,96 M79,82 L94,97 L109,82" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          cat << 'EOF' > app/src/main/java/com/example/universallinkhelper/MainActivity.kt
+          package com.example.universallinkhelper
+
+          import android.app.DownloadManager
+          import android.content.ClipData
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Environment
+          import android.webkit.MimeTypeMap
+          import android.widget.Toast
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.BorderStroke
+          import androidx.compose.foundation.Image
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.rememberScrollState
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.foundation.verticalScroll
+          import androidx.compose.material.icons.Icons
+          import androidx.compose.material.icons.automirrored.filled.ArrowBack
+          import androidx.compose.material.icons.filled.*
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.res.painterResource
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextOverflow
+          import androidx.compose.ui.unit.dp
+          import androidx.datastore.preferences.core.booleanPreferencesKey
+          import androidx.datastore.preferences.core.edit
+          import androidx.datastore.preferences.core.stringPreferencesKey
+          import androidx.datastore.preferences.preferencesDataStore
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.flow.Flow
+          import kotlinx.coroutines.flow.map
+          import kotlinx.coroutines.launch
+          import kotlinx.coroutines.withContext
+          import okhttp3.HttpUrl
+          import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+          import okhttp3.OkHttpClient
+          import okhttp3.Request
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.io.File
+          import java.io.IOException
+          import java.net.SocketTimeoutException
+          import java.net.URLDecoder
+          import java.nio.charset.StandardCharsets
+          import java.util.Locale
+          import java.util.UUID
+          import java.util.concurrent.TimeUnit
+
+          val AmoledBlack = Color(0xFF000000)
+          val AmoledCard = Color(0xFF0C1017)
+          val NeonBlue = Color(0xFF2979FF)
+          val GlowCyan = Color(0xFF00E5FF)
+          val TextPrimary = Color(0xFFF3F6FA)
+          val TextSecondary = Color(0xFF9AA7B8)
+          val ErrorRed = Color(0xFFFF5252)
+
+          private val Context.dataStore by preferencesDataStore(name = "ulh_prefs")
+
+          data class ResolvedLinkResult(
+              val inputUrl: String,
+              val finalUrl: String,
+              val redirectCount: Int,
+              val fileName: String?,
+              val fileTypeLabel: String,
+              val mimeType: String,
+              val isDirectFile: Boolean,
+              val statusCode: Int,
+              val resolvedAtEpochMs: Long = System.currentTimeMillis()
+          )
+
+          data class HistoryEntry(
+              val id: String,
+              val inputUrl: String,
+              val finalUrl: String,
+              val fileTypeLabel: String,
+              val fileName: String?
+          )
+
+          class PreferencesStore(private val context: Context) {
+              private val keyHistory = stringPreferencesKey("history_json")
+              private val keyFollowRedirects = booleanPreferencesKey("follow_redirects")
+
+              val historyFlow: Flow<List<HistoryEntry>> = context.dataStore.data.map { prefs ->
+                  decodeHistory(prefs[keyHistory].orEmpty())
+              }
+
+              val followRedirectsFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+                  prefs[keyFollowRedirects] ?: true
+              }
+
+              suspend fun addHistory(entry: HistoryEntry) {
+                  context.dataStore.edit { prefs ->
+                      val current = decodeHistory(prefs[keyHistory].orEmpty()).toMutableList()
+                      current.removeAll { it.finalUrl == entry.finalUrl && it.inputUrl == entry.inputUrl }
+                      current.add(0, entry)
+                      val arr = JSONArray()
+                      current.take(25).forEach { item ->
+                          arr.put(JSONObject().apply {
+                              put("id", item.id)
+                              put("inputUrl", item.inputUrl)
+                              put("finalUrl", item.finalUrl)
+                              put("fileTypeLabel", item.fileTypeLabel)
+                              put("fileName", item.fileName ?: "")
+                          })
+                      }
+                      prefs[keyHistory] = arr.toString()
+                  }
+              }
+
+              suspend fun clearHistory() {
+                  context.dataStore.edit { it.remove(keyHistory) }
+              }
+
+              suspend fun setFollowRedirects(follow: Boolean) {
+                  context.dataStore.edit { it[keyFollowRedirects] = follow }
+              }
+
+              private fun decodeHistory(raw: String): List<HistoryEntry> {
+                  if (raw.isBlank()) return emptyList()
+                  return try {
+                      val arr = JSONArray(raw)
+                      buildList {
+                          for (i in 0 until arr.length()) {
+                              val obj = arr.optJSONObject(i) ?: continue
+                              val inUrl = obj.optString("inputUrl").takeIf { it.isNotBlank() } ?: continue
+                              val outUrl = obj.optString("finalUrl").takeIf { it.isNotBlank() } ?: continue
+                              add(
+                                  HistoryEntry(
+                                      id = obj.optString("id", "$i"),
+                                      inputUrl = inUrl,
+                                      finalUrl = outUrl,
+                                      fileTypeLabel = obj.optString("fileTypeLabel", "Web Link"),
+                                      fileName = obj.optString("fileName").takeIf { it.isNotBlank() }
+                                  )
+                              )
+                          }
+                      }
+                  } catch (_: Exception) {
+                      emptyList()
+                  }
+              }
+          }
+
+          class LinkResolverEngine {
+              private val knownExtensions = setOf(
+                  "apk", "zip", "rar", "7z", "tar", "gz",
+                  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv",
+                  "mp4", "mkv", "avi", "mov", "webm",
+                  "mp3", "wav", "aac", "flac", "ogg", "m4a",
+                  "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"
+              )
+
+              private fun normalizeUrl(rawInput: String): Result<HttpUrl> {
+                  val trimmed = rawInput.trim()
+                  if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("Please enter a URL first."))
+                  val withScheme = if (!trimmed.contains("://")) "https://$trimmed" else trimmed
+                  val parsed = withScheme.toHttpUrlOrNull()
+                      ?: return Result.failure(IllegalArgumentException("Invalid URL format."))
+                  if (parsed.scheme != "http" && parsed.scheme != "https") {
+                      return Result.failure(IllegalArgumentException("Only HTTP and HTTPS links are supported."))
+                  }
+                  if (parsed.host.isBlank() || !parsed.host.contains('.')) {
+                      return Result.failure(IllegalArgumentException("Please enter a valid domain name."))
+                  }
+                  return Result.success(parsed)
+              }
+
+              suspend fun resolve(rawInput: String, followRedirects: Boolean): Result<ResolvedLinkResult> =
+                  withContext(Dispatchers.IO) {
+                      val initialUrl = normalizeUrl(rawInput).getOrElse { return@withContext Result.failure(it) }
+                      val client = OkHttpClient.Builder()
+                          .followRedirects(false)
+                          .followSslRedirects(false)
+                          .connectTimeout(15, TimeUnit.SECONDS)
+                          .readTimeout(20, TimeUnit.SECONDS)
+                          .build()
+
+                      var currentUrl = initialUrl
+                      var redirects = 0
+                      try {
+                          while (true) {
+                              val res = executeProbe(client, currentUrl)
+                              res.use { r ->
+                                  val code = r.code
+                                  val location = r.header("Location")
+                                  if (code in listOf(301, 302, 303, 307, 308) && followRedirects && location != null) {
+                                      if (redirects >= 15) return@withContext Result.failure(IOException("Too many redirects."))
+                                      val nextUrl = currentUrl.resolve(location)
+                                          ?: return@withContext Result.failure(IOException("Invalid redirect target."))
+                                      if (nextUrl.scheme != "http" && nextUrl.scheme != "https") {
+                                          return@withContext Result.failure(IOException("Unsupported protocol: ${nextUrl.scheme}"))
+                                      }
+                                      currentUrl = nextUrl
+                                      redirects++
+                                  } else {
+                                      val cd = r.header("Content-Disposition")
+                                      val rawCt = r.header("Content-Type")?.substringBefore(";")?.trim()?.lowercase(Locale.US)
+                                      val fileName = extractFileName(cd, currentUrl)
+                                      val ext = fileName?.substringAfterLast('.', "")?.lowercase(Locale.US)?.takeIf { it.isNotBlank() }
+                                      val mime = when {
+                                          !rawCt.isNullOrBlank() && rawCt != "application/octet-stream" -> rawCt
+                                          ext != null -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: fallbackMime(ext)
+                                          else -> rawCt ?: "text/html"
+                                      }
+                                      val isAttachment = cd?.contains("attachment", ignoreCase = true) == true
+                                      val isDirect = isAttachment || (ext != null && ext in knownExtensions) ||
+                                          (!mime.startsWith("text/html") && !mime.startsWith("application/xhtml") && !mime.startsWith("text/plain"))
+
+                                      val label = when {
+                                          !ext.isNullOrBlank() -> "${ext.uppercase(Locale.US)} File"
+                                          isDirect -> "Direct File ($mime)"
+                                          else -> "Web Page / Link"
+                                      }
+                                      return@withContext Result.success(
+                                          ResolvedLinkResult(
+                                              inputUrl = rawInput.trim(),
+                                              finalUrl = currentUrl.toString(),
+                                              redirectCount = redirects,
+                                              fileName = fileName,
+                                              fileTypeLabel = label,
+                                              mimeType = mime,
+                                              isDirectFile = isDirect,
+                                              statusCode = code
+                                          )
+                                      )
+                                  }
+                              }
+                          }
+                      } catch (_: SocketTimeoutException) {
+                          Result.failure(IOException("Connection timed out."))
+                      } catch (e: Exception) {
+                          Result.failure(IOException(e.message ?: "Unable to reach server."))
+                      }
+                  }
+
+              private fun executeProbe(client: OkHttpClient, url: HttpUrl) = try {
+                  val head = client.newCall(Request.Builder().url(url).head().header("User-Agent", "UniversalLinkHelper/1.0").build()).execute()
+                  if (head.code == 405 || head.code == 501) {
+                      head.close()
+                      client.newCall(Request.Builder().url(url).get().header("User-Agent", "UniversalLinkHelper/1.0").header("Range", "bytes=0-0").build()).execute()
+                  } else head
+              } catch (_: IOException) {
+                  client.newCall(Request.Builder().url(url).get().header("User-Agent", "UniversalLinkHelper/1.0").header("Range", "bytes=0-0").build()).execute()
+              }
+
+              private fun extractFileName(cd: String?, url: HttpUrl): String? {
+                  if (!cd.isNullOrBlank()) {
+                      Regex("filename\\*=UTF-8''([^;]+)", RegexOption.IGNORE_CASE).find(cd)?.let {
+                          return URLDecoder.decode(it.groupValues[1], StandardCharsets.UTF_8.name()).substringAfterLast('/').takeIf { s -> s.isNotBlank() }
+                      }
+                      Regex("filename=\"?([^\";]+)\"?", RegexOption.IGNORE_CASE).find(cd)?.let {
+                          return it.groupValues[1].trim().substringAfterLast('/').takeIf { s -> s.isNotBlank() }
+                      }
+                  }
+                  val last = url.pathSegments.lastOrNull()?.trim().orEmpty()
+                  return if (last.contains('.')) Uri.decode(last).takeIf { it.isNotBlank() } else null
+              }
+
+              private fun fallbackMime(ext: String): String = when (ext) {
+                  "apk" -> "application/vnd.android.package-archive"
+                  "zip" -> "application/zip"
+                  "rar" -> "application/vnd.rar"
+                  "pdf" -> "application/pdf"
+                  "mp4" -> "video/mp4"
+                  "mp3" -> "audio/mpeg"
+                  "jpg", "jpeg" -> "image/jpeg"
+                  "png" -> "image/png"
+                  else -> "application/octet-stream"
+              }
+          }
+
+          object RootChecker {
+              private val suPaths = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/data/local/xbin/su", "/data/local/bin/su", "/su/bin/su")
+              fun hasSuBinary(): Boolean = try { suPaths.any { File(it).exists() } } catch (_: Exception) { false }
+
+              suspend fun checkRootOnDemand(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+                  if (!hasSuBinary()) return@withContext false to "No su binary found. Root VIP remains locked."
+                  val granted = try {
+                      val p = ProcessBuilder("su", "-c", "id -u").redirectErrorStream(true).start()
+                      val out = p.inputStream.bufferedReader().use { it.readText().trim() }
+                      p.waitFor() == 0 && out == "0"
+                  } catch (_: Exception) { false }
+                  granted to if (granted) "Root access granted (UID 0). VIP diagnostics unlocked." else "Root access denied or unavailable."
+              }
+          }
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val store = PreferencesStore(applicationContext)
+                  setContent {
+                      MaterialTheme(
+                          colorScheme = darkColorScheme(
+                              primary = GlowCyan,
+                              onPrimary = AmoledBlack,
+                              secondary = NeonBlue,
+                              background = AmoledBlack,
+                              surface = AmoledBlack,
+                              onBackground = TextPrimary,
+                              onSurface = TextPrimary,
+                              error = ErrorRed
+                          )
+                      ) {
+                          var showRootScreen by remember { mutableStateOf(false) }
+                          if (showRootScreen) {
+                              RootVipScreen(onBack = { showRootScreen = false })
+                          } else {
+                              HomeScreen(store = store, onOpenRootVip = { showRootScreen = true })
+                          }
+                      }
+                  }
+              }
+          }
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun HomeScreen(store: PreferencesStore, onOpenRootVip: () -> Unit) {
+              val context = LocalContext.current
+              val scope = rememberCoroutineScope()
+              val resolver = remember { LinkResolverEngine() }
+              val history by store.historyFlow.collectAsState(initial = emptyList())
+              val followRedirects by store.followRedirectsFlow.collectAsState(initial = true)
+
+              var urlInput by remember { mutableStateOf("") }
+              var isResolving by remember { mutableStateOf(false) }
+              var result by remember { mutableStateOf<ResolvedLinkResult?>(null) }
+              var errorMessage by remember { mutableStateOf<String?>(null) }
+              var showSettings by remember { mutableStateOf(false) }
+
+              fun runResolve(target: String) {
+                  if (isResolving) return
+                  errorMessage = null
+                  isResolving = true
+                  scope.launch {
+                      val res = resolver.resolve(target, followRedirects)
+                      isResolving = false
+                      if (res.isSuccess) {
+                          val resolved = res.getOrThrow()
+                          result = resolved
+                          store.addHistory(
+                              HistoryEntry(
+                                  id = UUID.randomUUID().toString(),
+                                  inputUrl = resolved.inputUrl,
+                                  finalUrl = resolved.finalUrl,
+                                  fileTypeLabel = resolved.fileTypeLabel,
+                                  fileName = resolved.fileName
+                              )
+                          )
+                      } else {
+                          result = null
+                          errorMessage = res.exceptionOrNull()?.message ?: "Resolution failed."
+                      }
+                  }
+              }
+
+              Scaffold(
+                  containerColor = AmoledBlack,
+                  topBar = {
+                      TopAppBar(
+                          title = {
+                              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Image(painter = painterResource(id = R.drawable.ic_link_helper_logo), contentDescription = null, modifier = Modifier.size(30.dp))
+                                  Text("Universal Link Helper", fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                              }
+                          },
+                          actions = {
+                              IconButton(onClick = { showSettings = true }) {
+                                  Icon(Icons.Default.Settings, contentDescription = "Settings", tint = GlowCyan)
+                              }
+                          },
+                          colors = TopAppBarDefaults.topAppBarColors(containerColor = AmoledBlack)
+                      )
+                  }
+              ) { padding ->
+                  LazyColumn(
+                      modifier = Modifier.fillMaxSize().padding(padding),
+                      contentPadding = PaddingValues(14.dp),
+                      verticalArrangement = Arrangement.spacedBy(12.dp)
+                  ) {
+                      item {
+                          Card(
+                              modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRootVip),
+                              shape = RoundedCornerShape(14.dp),
+                              colors = CardDefaults.cardColors(containerColor = AmoledCard),
+                              border = BorderStroke(1.dp, GlowCyan.copy(alpha = 0.65f))
+                          ) {
+                              Row(
+                                  modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                  verticalAlignment = Alignment.CenterVertically,
+                                  horizontalArrangement = Arrangement.SpaceBetween
+                              ) {
+                                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+                                      Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = GlowCyan)
+                                      Column {
+                                          Text("ROOT VIP", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = GlowCyan)
+                                          Text("On-demand root check & device diagnostics", style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                      }
+                                  }
+                                  Text("OPEN", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = NeonBlue)
+                              }
+                          }
+                      }
+
+                      item {
+                          Card(
+                              shape = RoundedCornerShape(14.dp),
+                              colors = CardDefaults.cardColors(containerColor = AmoledCard),
+                              border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
+                          ) {
+                              Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  OutlinedTextField(
+                                      value = urlInput,
+                                      onValueChange = { urlInput = it },
+                                      modifier = Modifier.fillMaxWidth(),
+                                      placeholder = { Text("Paste HTTP/HTTPS link...", color = TextSecondary) },
+                                      maxLines = 3,
+                                      colors = OutlinedTextFieldDefaults.colors(
+                                          focusedBorderColor = GlowCyan,
+                                          unfocusedBorderColor = NeonBlue.copy(alpha = 0.5f),
+                                          focusedTextColor = Color.White,
+                                          unfocusedTextColor = Color.White
+                                      )
+                                  )
+                                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                      OutlinedButton(onClick = {
+                                          val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                          val txt = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                                          if (txt.isNotBlank()) urlInput = txt.trim() else Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                                      }, modifier = Modifier.weight(1f)) {
+                                          Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                                          Spacer(Modifier.width(6.dp))
+                                          Text("Paste")
+                                      }
+                                      OutlinedButton(onClick = {
+                                          urlInput = ""
+                                          result = null
+                                          errorMessage = null
+                                      }, modifier = Modifier.weight(1f)) {
+                                          Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(18.dp))
+                                          Spacer(Modifier.width(6.dp))
+                                          Text("Clear")
+                                      }
+                                  }
+                                  Button(
+                                      onClick = { runResolve(urlInput) },
+                                      enabled = !isResolving,
+                                      colors = ButtonDefaults.buttonColors(containerColor = NeonBlue, contentColor = Color.White),
+                                      modifier = Modifier.fillMaxWidth().height(48.dp)
+                                  ) {
+                                      if (isResolving) {
+                                          CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                                          Spacer(Modifier.width(10.dp))
+                                          Text("Resolving Link...")
+                                      } else {
+                                          Text("Resolve Link", fontWeight = FontWeight.Bold)
+                                      }
+                                  }
+                              }
+                          }
+                      }
+
+                      if (errorMessage != null) {
+                          item {
+                              Card(colors = CardDefaults.cardColors(containerColor = AmoledCard), border = BorderStroke(1.dp, ErrorRed)) {
+                                  Text(errorMessage.orEmpty(), color = ErrorRed, modifier = Modifier.padding(14.dp))
+                              }
+                          }
+                      }
+
+                      if (result != null) {
+                          val res = result!!
+                          item {
+                              Card(
+                                  shape = RoundedCornerShape(14.dp),
+                                  colors = CardDefaults.cardColors(containerColor = AmoledCard),
+                                  border = BorderStroke(1.dp, GlowCyan.copy(alpha = 0.6f))
+                              ) {
+                                  Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                      Text("Resolved Destination", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = GlowCyan)
+                                      Text(res.finalUrl, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                                      Text("Type: ${res.fileTypeLabel}  •  MIME: ${res.mimeType}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                      Text("Redirects: ${res.redirectCount}  •  HTTP ${res.statusCode}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                      if (res.fileName != null) {
+                                          Text("File Name: ${res.fileName}", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                                      }
+                                      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                          OutlinedButton(onClick = {
+                                              val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                              cm.setPrimaryClip(ClipData.newPlainText("Link", res.finalUrl))
+                                              Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show()
+                                          }, modifier = Modifier.weight(1f)) {
+                                              Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                                              Spacer(Modifier.width(6.dp))
+                                              Text("Copy Link")
+                                          }
+                                          Button(onClick = {
+                                              try {
+                                                  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(res.finalUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                              } catch (_: Exception) {
+                                                  Toast.makeText(context, "Cannot open URL", Toast.LENGTH_SHORT).show()
+                                              }
+                                          }, colors = ButtonDefaults.buttonColors(containerColor = NeonBlue, contentColor = Color.White), modifier = Modifier.weight(1f)) {
+                                              Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                                              Spacer(Modifier.width(6.dp))
+                                              Text("Open Link")
+                                          }
+                                      }
+                                      if (res.isDirectFile) {
+                                          Button(
+                                              onClick = {
+                                                  try {
+                                                      val cleanName = (res.fileName ?: "resolved_file").replace(Regex("[^A-Za-z0-9._-]"), "_")
+                                                      val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                                      val req = DownloadManager.Request(Uri.parse(res.finalUrl))
+                                                          .setTitle(cleanName)
+                                                          .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                                          .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, cleanName)
+                                                      dm.enqueue(req)
+                                                      Toast.makeText(context, "Download started", Toast.LENGTH_SHORT).show()
+                                                  } catch (e: Exception) {
+                                                      Toast.makeText(context, e.message ?: "Download failed", Toast.LENGTH_SHORT).show()
+                                                  }
+                                              },
+                                              colors = ButtonDefaults.buttonColors(containerColor = GlowCyan, contentColor = AmoledBlack),
+                                              modifier = Modifier.fillMaxWidth()
+                                          ) {
+                                              Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                              Spacer(Modifier.width(6.dp))
+                                              Text("Download File", fontWeight = FontWeight.Bold)
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
+
+                      item {
+                          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                              Text("Recent History", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                              if (history.isNotEmpty()) {
+                                  TextButton(onClick = { scope.launch { store.clearHistory() } }) {
+                                      Text("Clear All", color = TextSecondary)
+                                  }
+                              }
+                          }
+                      }
+
+                      if (history.isEmpty()) {
+                          item { Text("No resolved links yet.", style = MaterialTheme.typography.bodySmall, color = TextSecondary) }
+                      } else {
+                          items(
+                              items = history,
+                              key = { entry -> entry.id }
+                          ) { entry ->
+                              Card(
+                                  colors = CardDefaults.cardColors(containerColor = AmoledCard),
+                                  border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                  modifier = Modifier.fillMaxWidth().clickable {
+                                      urlInput = entry.inputUrl
+                                      runResolve(entry.inputUrl)
+                                  }
+                              ) {
+                                  Column(modifier = Modifier.padding(12.dp)) {
+                                      Text(entry.finalUrl, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                      Text(entry.fileTypeLabel + (entry.fileName?.let { "  •  $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+
+              if (showSettings) {
+                  AlertDialog(
+                      onDismissRequest = { showSettings = false },
+                      containerColor = AmoledCard,
+                      title = { Text("Settings", color = Color.White) },
+                      text = {
+                          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                              Text("Follow HTTP/HTTPS redirects", color = Color.White, modifier = Modifier.weight(1f))
+                              Switch(checked = followRedirects, onCheckedChange = { scope.launch { store.setFollowRedirects(it) } })
+                          }
+                      },
+                      confirmButton = {
+                          TextButton(onClick = { showSettings = false }) { Text("Done", color = GlowCyan) }
+                      }
+                  )
+              }
+          }
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun RootVipScreen(onBack: () -> Unit) {
+              val scope = rememberCoroutineScope()
+              var checking by remember { mutableStateOf(false) }
+              var unlocked by remember { mutableStateOf(false) }
+              var statusMsg by remember { mutableStateOf("Root check has not run yet. Tap below to request root on demand.") }
+              var diagInfo by remember { mutableStateOf<String?>(null) }
+
+              Scaffold(
+                  containerColor = AmoledBlack,
+                  topBar = {
+                      TopAppBar(
+                          title = { Text("ROOT VIP", fontWeight = FontWeight.Bold, color = GlowCyan) },
+                          navigationIcon = {
+                              IconButton(onClick = onBack) {
+                                  Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                              }
+                          },
+                          colors = TopAppBarDefaults.topAppBarColors(containerColor = AmoledBlack)
+                      )
+                  }
+              ) { padding ->
+                  Column(
+                      modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
+                      verticalArrangement = Arrangement.spacedBy(14.dp)
+                  ) {
+                      Card(colors = CardDefaults.cardColors(containerColor = AmoledCard), border = BorderStroke(1.dp, if (unlocked) GlowCyan else NeonBlue)) {
+                          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  Icon(if (unlocked) Icons.Default.LockOpen else Icons.Default.Lock, contentDescription = null, tint = if (unlocked) GlowCyan else NeonBlue)
+                                  Text(if (unlocked) "Root VIP Unlocked" else "Root VIP Locked", fontWeight = FontWeight.Bold, color = Color.White)
+                              }
+                              Text(statusMsg, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                              Button(
+                                  onClick = {
+                                      if (!checking) {
+                                          checking = true
+                                          scope.launch {
+                                              val (ok, msg) = RootChecker.checkRootOnDemand()
+                                              unlocked = ok
+                                              statusMsg = msg
+                                              if (!ok) diagInfo = null
+                                              checking = false
+                                          }
+                                      }
+                                  },
+                                  enabled = !checking,
+                                  colors = ButtonDefaults.buttonColors(containerColor = NeonBlue, contentColor = Color.White),
+                                  modifier = Modifier.fillMaxWidth()
+                              ) {
+                                  Text(if (checking) "Checking Root..." else "Check & Request Root Access")
+                              }
+                          }
+                      }
+
+                      if (!unlocked) {
+                          Card(colors = CardDefaults.cardColors(containerColor = AmoledCard), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))) {
+                              Column(modifier = Modifier.padding(16.dp)) {
+                                  Text("Non-Root Mode Active", fontWeight = FontWeight.Bold, color = GlowCyan)
+                                  Spacer(Modifier.height(6.dp))
+                                  Text("Redirect resolution, file detection, and public downloads work without root. Root does not bypass CAPTCHAs, logins, or Cloudflare.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                              }
+                          }
+                      } else {
+                          Card(colors = CardDefaults.cardColors(containerColor = AmoledCard), border = BorderStroke(1.dp, GlowCyan.copy(alpha = 0.5f))) {
+                              Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Text("Safe Root Diagnostics", fontWeight = FontWeight.Bold, color = Color.White)
+                                  OutlinedButton(onClick = {
+                                      diagInfo = "Device: ${Build.MANUFACTURER} ${Build.MODEL}\nAndroid: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nABIs: ${Build.SUPPORTED_ABIS.joinToString()}"
+                                  }, modifier = Modifier.fillMaxWidth()) {
+                                      Text("Read Device & ABI Info", color = GlowCyan)
+                                  }
+                                  if (diagInfo != null) {
+                                      Text(diagInfo.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Color.White)
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniversalLinkHelper-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
